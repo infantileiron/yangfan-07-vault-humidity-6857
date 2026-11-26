@@ -1,4 +1,5 @@
 import { api } from '../api/workspace.js';
+import { batchPanel } from '../components/batch.js';
 import { table } from '../components/common/table.js';
 import { empty, exportButton, heading } from '../components/common/heading.js';
 import { status } from '../components/common/status.js';
@@ -30,10 +31,13 @@ export async function handoffPage(profile, account, id) {
         <strong>${e(runs.find(candidate => candidate.id === item.run_id)?.label || shortId(item.run_id))}</strong><span>${status(item.decision)}</span></a>`).join('') || '<p>暂无记录</p>'}</aside>
       <section class="work">
       ${run ? `<label>已完成计算单<select id="choose-review">${selector}</select></label>
+      ${run.recompute_of_id ? `<p class="muted">本单为补录重算结果，替代待签发的原计算单 ${e(shortId(run.recompute_of_id))}；已签发计划不受影响。</p>` : ''}
       <p><a href="#results/${run.id}">查看完整结果</a></p>${review ? `<div class="review-record">${status(review.decision)}
         <strong>${e(review.reviewer)}</strong><p>${e(review.note)}</p>
-        <p class="muted">${review.samples.length} 条交接样本 · ${e(timeText(review.created_at))}</p></div>` :
-        form || '<p>此计算单等待复核员签审。</p>'}` :
+        <p class="muted">${review.samples.length} 条交接样本 · ${e(timeText(review.created_at))} ·
+        已签发计划锁定，后续补录重算不会覆盖本单。</p></div>` :
+        form || '<p>此计算单等待复核员签审。</p>'}
+        ${batchPanel(run.result)}` :
         empty('还没有可签审的计算单', '后台完成计算后，复核员可选中样本并记录签审结果。')}
       <h3>审计流水</h3>
       ${audit.length ? table([

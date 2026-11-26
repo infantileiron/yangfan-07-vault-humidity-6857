@@ -7,9 +7,17 @@ import math
 
 def parse_csv(contents, columns):
     keys = [field["key"] for field in columns]
+    optional_keys = [field["key"] for field in columns if field.get("optional")]
+    required_keys = [key for key in keys if key not in optional_keys]
     try:
-        reader = csv.DictReader(io.StringIO(contents.lstrip("\ufeff"), newline=""), strict=True)
-        if reader.fieldnames != keys:
+        reader = csv.DictReader(io.StringIO(contents.lstrip("﻿"), newline=""), strict=True)
+        # Legacy files may predate optional columns; accept the required-only
+        # header and fill every optional field with None.
+        if reader.fieldnames == required_keys:
+            effective_keys = required_keys
+        elif reader.fieldnames == keys:
+            effective_keys = keys
+        else:
             raise ValueError(f"CSV 表头应按此顺序填写：{', '.join(keys)}")
         rows = []
         seen = set()
@@ -18,7 +26,12 @@ def parse_csv(contents, columns):
                 raise ValueError("每份数据最多 5,000 条。")
             if None in record or None in record.values():
                 raise ValueError(f"第 {line} 行列数与表头不符。")
-            converted = {field["key"]: coerce(record[field["key"]].strip(), field, line) for field in columns}
+            converted = {}
+            for field in columns:
+                raw = record.get(field["key"])
+                if raw is not None:
+                    raw = raw.strip()
+                converted[field["key"]] = coerce(raw, field, line)
             sample = converted["sample_id"]
             if sample in seen:
                 raise ValueError(f"第 {line} 行样本编号重复：{sample}")
@@ -33,7 +46,7 @@ def parse_csv(contents, columns):
 
 def coerce(value, field, line):
     label = f"第 {line} 行「{field['label']}」"
-    if not value:
+    if value in (None, ""):
         if field.get("optional"):
             return None
         raise ValueError(f"{label}不能为空。")
@@ -68,5 +81,8 @@ def render_csv(rows, keys, protect=False):
     writer = csv.DictWriter(target, keys)
     writer.writeheader()
     for row in rows:
-        writer.writerow({key: spreadsheet_safe(row[key]) if protect else row[key] for key in keys})
+        writer.writerow({
+            key: spreadsheet_safe(row.get(key, "")) if protect else row.get(key, "")
+            for key in keys
+        })
     return target.getvalue()

@@ -27,10 +27,12 @@ export async function runsPage(profile, account, id) {
         {key:'label',label:'计算单'}, {key:'parameter',label:parameter.label}, {key:'status',label:'状态'},
         {key:'created_at',label:'提交时间'},
       ], runs, (run, column, value) => {
-        if (column.key === 'label') return `<a href="#results/${run.id}">${e(value)}</a>`;
+        if (column.key === 'label') return `<a href="#results/${run.id}">${e(value)}</a>
+          ${run.recompute_of_id ? '<span class="badge">补录重算</span>' : ''}`;
         if (column.key === 'status') return status(value);
         return column.key === 'created_at' ? e(timeText(value)) : e(value);
       }) : empty('等待首个计算单', '选择数据和参数后提交计算，随后可以在此查看记录。')}
+      <p class="muted">补录后可在数据版本页重算待签计划：重算只生成新计算单，已签发计划不会被覆盖。</p>
       <details class="details"><summary>算法与适用边界</summary><p>${e(profile.method)}</p></details></section></div>`,
     mount(root, refresh) {
       root.querySelector('#refresh-runs').onclick = refresh;

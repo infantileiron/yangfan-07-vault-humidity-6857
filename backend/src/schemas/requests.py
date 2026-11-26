@@ -18,12 +18,20 @@ class Login(Request):
 class Import(Request):
     name: Name
     csv: Annotated[str, StringConstraints(min_length=1, max_length=1_000_000)]
+    # When set, the CSV is a late/correction batch filed against this earlier
+    # version; rows of both versions are merged by (room, shift endpoint).
+    supersedes_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
 
 
 class RunRequest(Request):
     dataset_id: Annotated[str, StringConstraints(min_length=36, max_length=36)]
     label: Name
     parameter: FiniteFloat
+
+
+class RecomputeRequest(Request):
+    # Only pending (unsigned) plans are recomputed; signed plans are immutable.
+    dataset_id: Annotated[str, StringConstraints(min_length=36, max_length=36)]
 
 
 class ReviewRequest(Request):

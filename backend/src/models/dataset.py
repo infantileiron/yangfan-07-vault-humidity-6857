@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.models.base import Base, new_id, utcnow
@@ -13,4 +13,10 @@ class Dataset(Base):
     name: Mapped[str] = mapped_column(String(120))
     rows: Mapped[list] = mapped_column(JSON)
     author: Mapped[str] = mapped_column(String(160))
+    # "import" for a fresh batch, "supplement" when late/corrected readings are
+    # filed against an earlier batch.
+    kind: Mapped[str] = mapped_column(String(20), default="import")
+    supersedes_id: Mapped[str | None] = mapped_column(
+        ForeignKey("datasets.id"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

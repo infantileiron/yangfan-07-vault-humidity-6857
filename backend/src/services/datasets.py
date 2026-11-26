@@ -22,12 +22,15 @@ def list_datasets():
         return [dataset_view(row) for row in db.scalars(select(Dataset).order_by(Dataset.created_at.desc(), Dataset.id.desc()))]
 
 
-def save_in(db, name, rows, author, audit=True):
+def save_in(db, name, rows, author, audit=True, kind="import", supersedes_id=None):
     checksum = digest(rows)
     existing = db.scalar(select(Dataset).where(Dataset.checksum == checksum))
     if existing is not None:
         return existing, False
-    item = Dataset(name=name, checksum=checksum, rows=rows, author=author)
+    item = Dataset(
+        name=name, checksum=checksum, rows=rows, author=author,
+        kind=kind, supersedes_id=supersedes_id,
+    )
     try:
         with db.begin_nested():
             db.add(item)
@@ -38,15 +41,30 @@ def save_in(db, name, rows, author, audit=True):
             raise
         return existing, False
     if audit:
-        record(db, author, "dataset_imported", item.id)
+        action = "dataset_imported" if kind == "import" else "dataset_supplemented"
+        record(db, author, action, item.id)
     return item, True
 
 
-def ingest(name, contents, author):
+def _parse(contents):
     try:
-        rows = parse_csv(contents, PROFILE["columns"])
+        return parse_csv(contents, PROFILE["columns"])
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+def ingest(name, contents, author, supersedes_id=None):
+    incoming = _parse(contents)
     with Session.begin() as db:
-        item, created = save_in(db, name, rows, author)
-        return {**dataset_view(item), "created": created}
+        if supersedes_id is None:
+            item, created = save_in(db, name, incoming, author)
+            return {**dataset_view(item), "created": created}
+
+        base = require(db, supersedes_id)
+        merged = [dict(row) for row in base.rows]
+        merged.extend(incoming)
+        item, created = save_in(
+            db, name, merged, author,
+            kind="supplement", supersedes_id=base.id,
+        )
+        return {**dataset_view(item), "created": created, "merged_rows": len(merged)}

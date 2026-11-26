@@ -200,6 +200,22 @@ tbody tr:hover { background: var(--side); }
 [data-layout=poster] .heading { border-bottom-width: 5px; }
 [data-layout=poster] .board { grid-template-columns: minmax(13.5rem, 29%) minmax(0,1fr); }
 
+.badge {
+  display: inline-block; margin-inline-start: .45rem; padding: .12rem .5rem;
+  border: 1px solid var(--accent); border-radius: 999px; color: var(--accent-ink);
+  font-size: .72rem; font-weight: 700; vertical-align: middle; white-space: nowrap;
+}
+.checkline { grid-template-columns: auto 1fr; align-items: start; gap: .5rem; }
+.checkline input { width: auto; margin-top: .25rem; }
+.batch {
+  margin: 1.1rem 0; padding: .9rem 1rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--side);
+}
+.batch-meta { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.batch h3 { margin-top: 0; }
+.batch .table-scroll { margin: .6rem 0; }
+.header-example { display: block; overflow-x: auto; white-space: nowrap; }
+
 @media (max-width: 1279px) {
   .mast { grid-template-columns: minmax(0,1fr) auto; }
   .mast nav { grid-row: 2; grid-column: 1 / -1; justify-content: start; }

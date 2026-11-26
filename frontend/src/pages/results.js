@@ -1,4 +1,5 @@
 import { api } from '../api/workspace.js';
+import { batchPanel } from '../components/batch.js';
 import { resultChart } from '../components/chart.js';
 import { empty, exportButton, heading } from '../components/common/heading.js';
 import { status } from '../components/common/status.js';
@@ -14,9 +15,11 @@ export async function resultsPage(profile, account, id) {
   const selector = runs.map(item => `<option value="${item.id}" ${item.id === run.id ? 'selected' : ''}>
       ${e(item.label)} · ${e(shortId(item.id))}</option>`).join('');
   const actions = run.result ? exportButton('/runs/' + run.id + '/csv', 'analysis.csv', '导出计算结果') : '';
+  const recomputeBadge = run.recompute_of_id ?
+    `<span class="badge">补录重算 · 替代待签单 ${e(shortId(run.recompute_of_id))}</span>` : '';
   const intro = heading(profile.labels.results, profile.labels.action, actions) +
     `<div class="result-pick"><label>计算单<select id="choose-result">${selector}</select></label>
-    ${status(run.status)}<span class="muted">${e(timeText(run.created_at))}</span></div>`;
+    ${status(run.status)}${recomputeBadge}<span class="muted">${e(timeText(run.created_at))}</span></div>`;
   const mount = root => {
     root.querySelector('#choose-result').onchange = event => { location.hash = '#results/' + event.target.value; };
   };
@@ -40,6 +43,7 @@ export async function resultsPage(profile, account, id) {
       <h2>${e(result.summary)}</h2>
       <dl class="metrics">${result.metrics.map(metric => `<div><dt>${e(metric.label)}</dt><dd>${e(metric.value)}</dd></div>`).join('')}</dl>
       ${resultChart(result.rows, profile.chart)}
+      ${batchPanel(result)}
       <h3>${e(profile.labels.action)}</h3>
       ${table(profile.result_columns, result.rows)}
       <details class="details"><summary>计算说明</summary><ul>${result.notes.map(note => '<li>' + e(note) + '</li>').join('')}</ul></details>

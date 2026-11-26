@@ -8,7 +8,10 @@ def utc(value: datetime | None):
 def dataset_view(dataset, include_rows=False):
     item = {
         "id": dataset.id, "name": dataset.name, "count": len(dataset.rows),
-        "checksum": dataset.checksum, "author": dataset.author, "created_at": utc(dataset.created_at),
+        "checksum": dataset.checksum, "author": dataset.author,
+        "kind": getattr(dataset, "kind", "import") or "import",
+        "supersedes_id": getattr(dataset, "supersedes_id", None),
+        "created_at": utc(dataset.created_at),
     }
     if include_rows:
         item["rows"] = dataset.rows
@@ -19,6 +22,7 @@ def run_view(run, include_result=False):
     item = {
         "id": run.id, "dataset_id": run.dataset_id, "label": run.label, "parameter": run.parameter,
         "status": run.status, "error": run.error, "actor": run.actor,
+        "recompute_of_id": getattr(run, "recompute_of_id", None),
         "created_at": utc(run.created_at), "started_at": utc(run.started_at),
         "finished_at": utc(run.finished_at),
     }

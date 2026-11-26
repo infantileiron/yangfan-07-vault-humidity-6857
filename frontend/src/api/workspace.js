@@ -6,6 +6,9 @@ export const api = {
   datasets: () => request('/datasets'),
   dataset: id => request('/datasets/' + id),
   upload: data => request('/datasets', { method: 'POST', body: data }),
+  recompute: datasetId => request('/runs/recompute', {
+    method: 'POST', body: { dataset_id: datasetId },
+  }),
   runs: () => request('/runs'),
   run: id => request('/runs/' + id),
   submit: data => request('/runs', { method: 'POST', body: data }),
